@@ -1,103 +1,61 @@
-# [Prosjektnavn]-[Årstall]
+# OSPAR-elveforsopling-2026
 
-_Vennligst fyll ut denne README.md-malen i henhold til instruksjonene. Gjør prosjektspesifikke tilpasninger der det er nødvendig. Fjern alle instruksjoner og kommentarer når du er ferdig._
-
-- **Norsk tittel**: [Prosjektnavn]-[Årstall]
+- **Norsk tittel**: OSPAR – overvåking av forsøpling langs norske elver 2026
 - **Prosjekteier**: Miljødirektoratet
-- **Oppdragstaker**: [Oppdragstaker]
-- **Leveringsdato**: [Leveringsdato]
-- **Nedlastingslenke:** [dataleveranser.miljodirektoratet.no/nedlasting/leveranse-id](https://dataleveranser.miljodirektoratet.no/nedlasting/<leveranse-id>) _Fyll inn URL til nedlastingssiden for leveransen i Dataleveranse-applikasjonen (kun for offentlige leveranser)._
+- **Oppdragstaker**: SALT Lofoten AS
+- **Leveringsdato**: 30.11.2026
 
-Kort beskrivelse av formål og innhold i repoet.
+## Kort beskrivelse
 
-- **English**:
-- **Norwegian**:
+**English:** This repository documents the monitoring sites, the data collection and the complete dataset from the project "Startup of OSPAR litter monitoring of Norwegian rivers" (2026). The data allow each monitoring segment to be evaluated against the predefined selection criteria, documenting how each segment meets them. Metadata on environmental conditions and litter observations from May and October 2026 are included for each segment, so that the figures and tables in the report can be reproduced.
 
-Eksempel: "Beregninger av bestandsindekser og flerartsindekser i Norsk hekkefuglovervåking 2026"
+**Norsk:** Repoet dokumenterer lokalitetene, datainnsamlingen og det komplette datasettet fra prosjektet «Oppstart av OSPAR – overvåking av forsøpling langs norske elver» (2026). Dataene gjør det mulig å evaluere overvåkingssegmentene opp mot de forhåndsdefinerte utvalgskriteriene, med dokumentasjon av hvordan hvert segment oppfyller dem. Metadata om miljøforhold og forsøplingsdata fra registreringene i mai og oktober 2026 er inkludert for hvert segment, slik at figurer og tabeller i rapporten kan gjenskapes.
 
 ## 1. Bidragsytere / Kontakt
 
-- **Navn**: [Navn på bidragsyter(e)]
-- **Organisasjon**: [Navn]
-- **Epost**: [e-post]
-- **Eventuelle eksterne samarbeidspartnere:**
+- **Navn**: Marte Haave, Vilde Sørnes Solbakken, Marthe Larsen Haarr
+- **Organisasjon**: SALT Lofoten AS
+- **E-post**: vilde@salt.nu, marthe@salt.nu, marte.haave@salt.nu
+- **Eksterne samarbeidspartnere**: Gaute Velle, NORCE Research AS (gvel@norceresearch.no)
 
 ## 2. Formål / Bakgrunn
 
-- Kort om overvåkingsprogrammet
-- Hvilke metoder som brukes
-- Relevante referanser
+- **Overvåkingsprogrammet**: Prosjektet etablerer overvåking av forsøpling langs norske elver, basert på OSPARs foreløpige metodikk for overvåking av elveforsøpling. Målet er et systematisk og langsiktig datagrunnlag for å følge utviklingen i elveforsøpling over tid og sammenligne resultater mellom elver, overvåkingssegmenter og OSPAR-land.
+- **Metoder**: Metodikken bygger videre på pilotprosjektet fra 2025 og rapporten *Adapting a Riverine Litter Indicator for OSPAR Monitoring: A Framework for Norwegian Conditions* (M-3080|2025).
+- **Referanser**: Miljødirektoratet. *Adapting a Riverine Litter Indicator for OSPAR Monitoring: A Framework for Norwegian Conditions* (M-3080|2025). [Lenke](https://www.miljodirektoratet.no/publikasjoner/2026/februar-2026/adapting-a-riverine-litter-indicator-for-ospar-monitoring-a-framework-for-norwegian-conditions/)
 
 ## 3. Forutsetninger / Dependencies
 
-_Dokumenter alle forutsetninger som kreves for å kjøre analysen og gjenskape resultatene._
+### Programvare
 
-- **Hardware**:
-  - **OS:** [name, version/build]
-  - **Memory (RAM):** [total GB, speed]
-  - **CPU:** [model, total cores/threads]
-  - **GPU:** [model, VRAM, driver/CUDA]
-  - **Storage:** [type, size]
-  - **Ytelse:** _Gjerne spesifiser forventet kjøretid eller benchmarktester for analysene._
-- **Kjøringsmiljø:**
-  - **Container:** _Dockerfile, docker compose, andre relevante konfigfiler._
-  - **Lokal PC:** _OS og version/build, viktige systemavhengigheter (f.eks. GDAL) og eventuelle andre avhengigheter som kreves av Python-/R-pakker._
-  - **Databricks:** _Databricks Runtime-versjon, eventuelle cluster init-scripts eller policykrav._
-  - **Andre kjøringsmiljø:** _Beskriv relevante konfigurasjoner og systemkrav._
-- **Programvare:**
-  - [Programvare (versjon ≥ x.x)]
-  - _Dokumenter alle nødvendige programvareavhengigheter og versjoner (QGIS, ArcGIS Pro, E-cognition, FME, osv.)_
-- **KI-verktøy:**
-  - [KI-verktøy (modell + versjon ≥ x.x)]
-  - _Dokumenter alle KI-verktøy og versjoner som brukes (ChatGPT, Claude, osv.)_
-  - _Alle relevante instruksjonsfiler (f.eks `AGENTS.md` eller `CLAUDE.md`) legges ved i repoet._
-  - _Beskriv kort hvordan KI-verktøyene er brukt (f.esk. dokumentasjon, analyse, generering av kode)._
-- **Programmeringsspråk:**
-  - [Programmeringsspråk (versjon ≥ x.x)]
-  - _Dokumenter alle programmeringsspråk og versjoner som brukes (Python, R, SQL, osv.)_
-- **Definisjon av analysemiljø:**
-  - Alle nødvendige pakker, avhengigheter og versjoner skal spesifiseres i en miljøfil som er lagret i repoet.
-  - Miljøfilen skal være tilstrekkelig til at analysemiljøet kan gjenskapes uten manuell installasjon eller spesifikasjon av pakker og versjoner.
-  - `renv.lock` (_anbefalt for R_), `pyproject.toml` (_anbefalt for Python_), `environment.yml`, `pixi.toml` eller `requirements.txt`.
+- RStudio
 
-  **R-miljø:**
-  - Vi anbefaler å bruke `renv` for å håndtere pakker og avhengigheter.
-  - Eventuelle systemavhengigheter som kreves for å bygge eller kjøre pakker (f.eks. GDAL, PROJ og GEOS for geospatiale pakker), skal dokumenteres.
-  - Dersom installasjon av systemavhengigheter krever egne kommandoer, anbefaler vi å legge ved et skript (f.eks. `.sh`) som dokumenterer installasjonstrinnene.
+### Programmeringsspråk
 
-  **Python-miljø:**
-  - Vi anbefaler å bruke `uv` som pakkebehandler og definere miljøet i `pyproject.toml`.
-  - Dersom conda-støtte er nødvendig, anbefaler vi å bruke `pixi`.
-  - Se [uv-demo](https://github.com/miljodirektoratet/uv-demo)-repoet for anbefalt praksis for Python-utvikling og reproducerbare miljøer.
+- R ≥ 4.5.2
 
-  **ArcPy-miljø:**
-  - For analyser som bruker ArcPy, anbefales ArcGIS Pro sitt conda-miljø.
-  - Miljøet bør eksporteres til en `environment.yml`-fil som lagres i repoet.
-  - Se [gis-utils-public](https://github.com/miljodirektoratet/gis-utils-public) for anbefalt praksis for ArcPy-utvikling og reproducerbare miljøer.
+### Definisjon av analysemiljø
+
+Nødvendige R-pakker: tidyverse, readxl, here, ggplot2 og writexl.
 
 ## 4. Struktur
 
-Dette repoet følger en standard mappestruktur for å gjøre det enkelt å navigere
+Repoet følger en standard mappestruktur:
 
-- _/config_ - Konfigurasjonsfiler, parameterfiler.
-- _/notebooks_ - Python eller Rmd Notebooks
-- _/src_, _/R_, _/sql_ - Alle kodefiler
-- _/data_ - Eksempeldata eller små testfiler (Dersom hensiktsmessig), samt metadata
-- _/docs_ - Metodikk, rapporter, dokumentasjon
-- _/outputs_ - Resultater (figurer, tabeller, rapporter)
-
-Oppdragstaker kan opprette andre nødvendige filer (som feks. .gitignore etc.) selv.
+- `/src` – alle kodefiler
+- `/data` – rådata fra søppelregistreringene
+- `/docs` – rapport
+- `/outputs` – figurer og tabeller
 
 ## 5. Input / Output
 
-- **Input**: Beskriv hvilke filer som trengs, filformat og eksempeldata. Dersom data hentes fra eksterne kilder, skal versjon, uttrekkstidspunkt og framgangsmåte for å hente ut de samme dataene dokumenteres.
-- **Output**: Beskriv hva skriptene genererer, f.eks. figurer, tabeller, filer eller rapporter
+- **Input**: `data/Rådata-masterark OSPAR_2026.xlsx`
+- **Output**: Skriptene genererer figurer og tabeller som vist i rapporten.
 
 ## 6. Installasjon / Kjøring
 
-- Kort forklaring på hvordan og i hvilke rekkefølge script(ene) kjøres og miljøet settes opp.
+Skriptene kjøres i RStudio.
 
 ## 7. Lisens / Rettigheter
 
-Se [**LICENSE**-filen](LICENSE) for mer informasjon.
-​‌
+Repoet er lisensiert under MIT-lisensen. Se `LICENSE`-filen for mer informasjon.

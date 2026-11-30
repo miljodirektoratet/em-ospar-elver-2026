@@ -1,0 +1,408 @@
+---
+title: "OSPAR i Elver Script"
+author: "Marte Haave"
+date: "2026-09-15"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+---
+title: "OSPAR_i_elver"
+output: html_document
+---
+
+
+
+#Packages: install.packages(c("tidyverse", "readxl", "here", "ggplot2", "writexl"))
+
+```{r setup, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(readxl)
+library(here)
+library(ggplot2)
+library(writexl)
+
+# Lag mappe for figurer dersom den ikke finnes
+dir.create(
+  here("figurer"),
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+# Lag mappe for tabeller hvis den ikke finnes
+dir.create(
+  here("tabeller"),
+  showWarnings = FALSE,
+  recursive = TRUE
+)
+
+# Standard størrelse og kvalitet for figurer
+fig_width <- 10
+fig_height <- 7
+fig_dpi <- 600
+
+# Farger for materialkategorier
+material_colors <- c(
+  "Plast" = "#D85127",
+  "Metall" = "#D3D3D3",
+  "Treverk (behandlet)" = "#9A826C",
+  "Papir" = "#CCC393",
+  "Gummi" = "#4A4A4A",
+  "Keramikk" = "#DEDABA",
+  "Sanitæravfall" = "#009A9A",
+  "Tekstil" = "#0b6863",
+  "Glass" = "#D7EEEE",
+  "Medisinsk avfall" = "#0A4F4C"
+)
+
+# Felles tema for stolpediagrammer
+theme_ospar <- theme_classic() +
+  theme(
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 14),
+    plot.title = element_text(size = 16),
+    plot.subtitle = element_text(size = 14),
+    legend.text = element_text(size = 12),
+    legend.title = element_text(size = 13),
+    legend.position = "right",
+    panel.grid = element_blank()
+  )
+
+# Felles tema for smultringdiagram
+theme_ospar_donut <- theme_void() +
+  theme(
+    plot.title = element_text(
+      size = 16,
+      hjust = 0.5
+    ),
+   
+    plot.subtitle = element_text(
+      size = 14,
+      hjust = 0.5
+    ),
+    strip.text = element_text(
+      size = 14,
+      face = "bold"
+    ),
+    legend.text = element_text(size = 12),
+    legend.title = element_text(size = 13),
+    legend.position = "right"
+  )
+```
+
+## Les inn data
+
+```{r read-data}
+df <- read_excel(
+  here("data", "MASTERARK OSPAR ELVER 2026_2.xlsx"),
+  sheet = "R_2026_05"
+)
+
+# Lag analysevariabler (samler alle segmentene innen en elv)
+df <- df %>%
+  mutate(
+    river = recode(
+      substr(river_segment, 1, 3),
+      "AKE" = "Akerselva",
+      "GLO" = "Glomma",
+      "NID" = "Nidelva"
+    ),
+#oversettelse til norsk. Koden videre er basert på norske materialnavn.
+
+    material_no = recode(
+      material,
+      "PLASTICS" = "Plast",
+      "RUBBER" = "Gummi",
+      "CLOTH" = "Tekstil",
+      "PAPER" = "Papir",
+      "WOOD (MACHINED)" = "Treverk (behandlet)",
+      "METAL" = "Metall",
+      "GLASS" = "Glass",
+      "POTTERY" = "Keramikk",
+      "SANITARY WASTE" = "Sanitæravfall",
+      "MEDICAL WASTE" = "Medisinsk avfall",
+      "PLASTIC PELLETS" = "Plastpellets"
+    )
+  )
+```
+
+## Materialrekkefølge
+
+```{r material-order}
+material_order <- df %>%
+  filter(
+    !is.na(material_no),
+    trimws(material_no) != "",
+    material_no != "Plastpellets",
+    !is.na(total_count),
+    total_count > 0
+  ) %>%
+  group_by(material_no) %>%
+  summarise(
+    total = sum(total_count),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(total)) %>%
+  pull(material_no)
+
+df <- df %>%
+  mutate(
+    material_no = factor(
+      material_no,
+      levels = c(material_order, "Plastpellets")
+    )
+  )
+```
+
+## Figur 1 – totalt antall per elvesegment
+
+```{r plot-1}
+p1 <- df %>%
+  group_by(river_segment) %>%
+  summarise(
+    total_count = sum(total_count, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  ggplot(
+    aes(
+      x = reorder(river_segment, total_count),
+      y = total_count
+    )
+  ) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    x = "Elvesegment",
+    y = "Antall gjenstander",
+    title = "Totalt antall gjenstander per overvåkingssegment"
+  ) +
+  theme_ospar
+
+p1
+
+ggsave(
+  here("figurer", "antall_gjenstander_elvesegment.png"),
+  plot = p1,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+```
+
+## Figur 2 – søppelsammensetning per segment
+
+```{r plot-2}
+plot_segment <- df %>%
+  filter(
+    !is.na(material_no),
+    trimws(as.character(material_no)) != "",
+    material_no != "Plastpellets"
+  ) %>%
+  group_by(river_segment, material_no) %>%
+  summarise(
+    antall = sum(total_count, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+p2 <- ggplot(
+  plot_segment,
+  aes(
+    x = river_segment,
+    y = antall,
+    fill = material_no
+  )
+) +
+  geom_col(width = 0.75) +
+  scale_fill_manual(
+    values = material_colors,
+    breaks = material_order,
+    drop = TRUE
+  ) +
+  labs(
+    x = "Elvesegment-kode",
+    y = "Antall gjenstander",
+    fill = "Materiale",
+    title = "Søppelsammensetning og mengde per elvesegment"
+  ) +
+  theme_ospar +
+  theme(
+    axis.text.x = element_text(
+      angle = 90,
+      hjust = 1,
+      vjust = 0.5
+    )
+  )
+
+p2
+
+ggsave(
+  here("figurer", "soppelsammensetning_segment.png"),
+  plot = p2,
+  width = fig_width,
+  height = fig_height,
+  units = "in",
+  dpi = fig_dpi
+)
+```
+
+## Figur 3 – søppelsammensetning per elv
+
+```{r plot-3}
+plot_river <- df %>%
+  filter(
+    !is.na(material_no),
+    trimws(as.character(material_no)) != "",
+    material_no != "Plastpellets"
+  ) %>%
+  group_by(river, material_no) %>%
+  summarise(
+    antall = sum(total_count, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+p3 <- ggplot(
+  plot_river,
+  aes(
+    x = river,
+    y = antall,
+    fill = material_no
+  )
+) +
+  geom_col(width = 0.75) +
+  scale_fill_manual(
+    values = material_colors,
+    breaks = material_order,
+    drop = TRUE
+  ) +
+  labs(
+    x = "",
+    y = "Antall gjenstander",
+    fill = "Materiale",
+    title = "Søppelsammensetning og mengde per elv"
+  ) +
+  theme_ospar
+
+p3
+
+ggsave(
+  here("figurer", "søppelsammensetning_elv.png"),
+  plot = p3,
+  width = fig_width,
+  height = fig_height,
+  units = "in",
+  dpi = fig_dpi
+)
+```
+
+## Figur 4 – materialsammensetning per elv som smultringdiagram
+
+```{r plot-4}
+donut_data <- df %>%
+  filter(
+    !is.na(material_no),
+    trimws(as.character(material_no)) != "",
+    material_no != "Plastpellets",
+    !is.na(total_count),
+    total_count > 0
+  ) %>%
+  group_by(river, material_no) %>%
+  summarise(
+    antall = sum(total_count),
+    .groups = "drop"
+  ) %>%
+  group_by(river) %>%
+  mutate(
+    prosent = antall / sum(antall)
+  ) %>%
+  ungroup() %>%
+  mutate(
+    material_no = factor(
+      material_no,
+      levels = material_order
+    )
+  )
+
+p4 <- ggplot(
+  donut_data,
+  aes(
+    x = 2,
+    y = prosent,
+    fill = material_no
+  )
+) +
+  geom_col(
+    width = 1,
+    color = "white",
+    linewidth = 0.5
+  ) +
+  coord_polar(theta = "y") +
+  xlim(0.5, 2.5) +
+  facet_wrap(~ river) +
+  scale_fill_manual(
+    values = material_colors,
+    breaks = material_order,
+    drop = TRUE
+  ) +
+  labs(
+    fill = "Materiale",
+    title = "Materialsammensetning av innsamlet forsøpling per elv",
+    subtitle = "OSPAR elveovervåking, mai 2026"
+  ) +
+  theme_ospar_donut
+
+p4
+
+ggsave(
+  here("figurer", "materialsammensetning_per_elv_smultring.png"),
+  plot = p4,
+  width = fig_width,
+  height = fig_height,
+  units = "in",
+  dpi = fig_dpi
+)
+```
+```{r}
+# prosentfordeling av materialer, alle elver samlet
+
+material_percent_total <- df %>%
+  filter(
+    !is.na(material_no),
+    trimws(as.character(material_no)) != "",
+    material_no != "Plastpellets",
+    !is.na(total_count),
+    total_count > 0
+  ) %>%
+  group_by(material_no) %>%
+  summarise(
+    antall = sum(total_count),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    prosent = antall / sum(antall) * 100
+  ) %>%
+  arrange(desc(prosent))
+```
+
+```{r}
+material_tabell <- material_percent_total %>%
+  mutate(
+    prosent = round(prosent, 1)
+  ) %>%
+  select(
+    Materiale = material_no,
+    Antall = antall,
+    Prosent = prosent
+  )
+
+material_tabell
+
+# Eksporter til Excel
+write_xlsx(
+  material_tabell,
+  here("tabeller", "materialsammensetning_total.xlsx")
+)
+```
+
