@@ -1,9 +1,0 @@
-"0","    plot.subtitle = element_text(
-      size = 14,
-      hjust = 0.5
-    ),
-"
-"2","Error: unexpected ',' in:
-""      hjust = 0.5
-    ),""
-"

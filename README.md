@@ -42,15 +42,17 @@ Nødvendige R-pakker: tidyverse, readxl, here, ggplot2 og writexl.
 
 Repoet følger en standard mappestruktur:
 
-- `/src` – alle kodefiler
+- `/src` –  R-script med kode.
 - `/data` – rådata fra søppelregistreringene
 - `/docs` – rapport
 - `/outputs` – figurer og tabeller
 
 ## 5. Input / Output
 
-- **Input**: `data/Rådata-masterark OSPAR_2026.xlsx`
+- **Input**: `data/Rådata-masterark OSPAR_2026.csv`
 - **Output**: Skriptene genererer figurer og tabeller som vist i rapporten.
+
+R-scriptet OSPAR_i_elver_figurer.Rmd leser inputfila data/data_ospar_elver_2026.csv, og lager enkle oppsummeringer for å fremstille tabeller og figurer. Output av scriptet er tabeller og figurer som ligger under output/.
 
 ## 6. Installasjon / Kjøring
 
