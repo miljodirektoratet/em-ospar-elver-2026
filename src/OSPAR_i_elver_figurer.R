@@ -1,35 +1,27 @@
----
-title: "OSPAR i elver – figurer"
-author: "Marte Haave"
-date: "2026-10-13"
-output:
-  word_document: default
-  html_document: default
----
+# ======================================================================
+# OSPAR i elver – figurer og tabeller
+# ======================================================================
+# Kjøres fra mappen src/: data leses fra ../data, figurer og tabeller
+# lagres i ../outputs, og pakkeversjonene hentes fra ../renv.lock.
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-```
+# ----------------------------------------------------------------------
+# Pakker
+# ----------------------------------------------------------------------
+# Pakkeversjonene er låst i renv.lock. Pakkene installeres i de låste
+# versjonene i brukerens R-bibliotek.
+if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
+renv::restore(lockfile = "../renv.lock", library = .libPaths()[1], prompt = FALSE)
 
-```{=html}
-<!-- Pakker som må være installert:
-install.packages(c("tidyverse", "readxl", "here", "writexl")) -->
-```
-
-```{r pakker, message=FALSE, warning=FALSE}
-library(tidyverse)
-library(readxl)
-library(here)
-library(writexl)
-library(sf)
-library(ggspatial)
-library(ggrepel)
-library(ggforce)
-library(patchwork)
+# Pakker som brukes. ggh4x brukes med ggh4x::funksjon og lastes ikke.
+# rosm, prettymapr og raster trengs av ggspatial for å hente kartflisene
+# fra Kartverket, og lastes automatisk av annotation_map_tile().
+pakker <- c("ggplot2", "dplyr", "tidyr", "readr", "stringr", "forcats",
+            "tibble", "sf", "ggspatial", "ggrepel", "ggforce", "patchwork")
+invisible(lapply(pakker, library, character.only = TRUE))
 
 # Lag mapper for figurer og tabeller dersom de ikke finnes
-dir.create(here("figurer"), showWarnings = FALSE, recursive = TRUE)
-dir.create(here("tabeller"), showWarnings = FALSE, recursive = TRUE)
+dir.create("../outputs/figurer", showWarnings = FALSE, recursive = TRUE)
+dir.create("../outputs/tabeller", showWarnings = FALSE, recursive = TRUE)
 
 # Standard størrelse og kvalitet for figurer
 fig_width <- 10
@@ -95,14 +87,14 @@ theme_ospar_donut <- theme_void() +
     legend.title = element_text(size = 13),
     legend.position = "right"
   )
-```
 
-## Les inn data
+# ======================================================================
+# Les inn data
+# ======================================================================
 
-```{r read-data}
 df_raw <- read_csv2(
-  here("data_ospar_elver_2026.csv"),   
-    guess_max = 10000   
+  "../data/data_ospar_elver_2026.csv",
+  guess_max = 10000
 )
 
 df <- df_raw %>%
@@ -168,11 +160,11 @@ month_levels <- til_norsk(month_levels)
 # Kontroll: antall rader per segment og runde
 count(df, river_segment, year_month) %>%
   pivot_wider(names_from = year_month, values_from = n)
-```
 
-## Materialrekkefølge
+# ======================================================================
+# Materialrekkefølge
+# ======================================================================
 
-```{r material-order}
 material_order <- df %>%
   filter(
     material_no != "Plastpellets",
@@ -188,11 +180,11 @@ df <- df %>%
   mutate(
     material_no = factor(material_no, levels = c(material_order, "Plastpellets"))
   )
-```
 
-## Figur 1 – totalt antall per elvesegment
+# ======================================================================
+# Figur 1 – totalt antall per elvesegment
+# ======================================================================
 
-```{r plot-1}
 p1 <- df %>%
   group_by(river_segment, year_month) %>%
   summarise(
@@ -228,17 +220,17 @@ p1 <- df %>%
 p1
 
 ggsave(
-  here("figurer", "antall_gjenstander_elvesegment.png"),
+  file.path("../outputs/figurer", "antall_gjenstander_elvesegment.png"),
   plot = p1,
   width = 8,
   height = 6,
   dpi = 300
 )
-```
 
-## Figur 2 – søppelsammensetning per segment
+# ======================================================================
+# Figur 2 – søppelsammensetning per segment
+# ======================================================================
 
-```{r plot-2}
 plot_segment <- df %>%
   filter(material_no != "Plastpellets") %>%
   group_by(river_segment, year_month, material_no) %>%
@@ -268,18 +260,70 @@ p2 <- ggplot(
 p2
 
 ggsave(
-  here("figurer", "soppelsammensetning_segment.png"),
+  file.path("../outputs/figurer", "soppelsammensetning_segment.png"),
   plot = p2,
   width = fig_width,
   height = fig_height,
   units = "in",
   dpi = fig_dpi
 )
-```
 
-## Figur 3 – søppelsammensetning per elv
 
-```{r plot-3}
+plot_segment2 <- df %>%
+  filter(material_no != "Plastpellets") %>%
+  mutate(
+    segment = str_extract(river_segment, "\\d+$"),
+    runde   = factor(
+      str_to_title(str_remove(year_month, "^\\d{4}_")),      # "2026_mai" -> "Mai"
+      levels = str_to_title(str_remove(month_levels, "^\\d{4}_"))
+    )
+  ) %>%
+  group_by(river, segment, runde, material_no) %>%
+  summarise(antall = sum(total_count, na.rm = TRUE), .groups = "drop") %>%
+  # Omvendt OSPAR-rekkefølge slik at Plast havner nederst i stabelen
+  mutate(material_no = factor(material_no, levels = rev(material_order)))
+
+# Kontroll: alle materialer skal finnes i material_order (ingen NA)
+sum(is.na(plot_segment2$material_no))
+
+# Figur
+p2b <- ggplot(plot_segment2, aes(x = runde, y = antall, fill = material_no)) +
+  geom_col(aes(alpha = runde), width = 1, colour = "white", linewidth = 0.2) +
+  scale_alpha_manual(values = c(1, 0.5), name = "Sesong") +
+  guides(alpha = guide_legend(override.aes = list(fill = "grey30"))) +
+  ggh4x::facet_nested(
+    ~ river + segment,
+    nest_line = element_line(colour = "grey40")
+  ) +
+  scale_fill_manual(
+    values = material_colors,
+    breaks = material_order,   # legendens rekkefølge, med Plast øverst
+    drop   = TRUE
+  ) +
+  scale_x_discrete(expand = expansion(add = 1)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(
+    x = NULL,
+    y = "Antall gjenstander",
+    fill = "Materiale",
+    title = "Søppelsammensetning og mengde per elvesegment og innsamlingsrunde"
+  ) +
+  theme_ospar +
+  theme(
+    strip.background = element_blank(),
+    strip.text       = element_text(face = "bold"),
+    panel.spacing.x  = unit(1.5, "lines"),
+    axis.ticks.x     = element_blank(),
+    axis.text.x      = element_text(angle=90, vjust=0.5)
+  )
+
+
+
+
+# ======================================================================
+# Figur 3 – søppelsammensetning per elv
+# ======================================================================
+
 plot_river <- df %>%
   filter(material_no != "Plastpellets") %>%
   group_by(river, year_month, material_no) %>%
@@ -289,13 +333,6 @@ p3 <- ggplot(
   plot_river,
   aes(x = river, y = antall, fill = material_no)
 ) +
-  geom_col(width = 0.75) +
-  facet_wrap(~ year_month) +
-  scale_fill_manual(
-    values = material_colors,
-    breaks = material_order,
-    drop = TRUE
-  ) +
   panel_bakgrunn(month_levels) +   # farget bakgrunn per runde
   geom_col(width = 0.75) +
   facet_wrap(~ year_month) +
@@ -315,18 +352,79 @@ p3 <- ggplot(
 p3
 
 ggsave(
-  here("figurer", "soppelsammensetning_elv.png"),
+  file.path("../outputs/figurer", "soppelsammensetning_elv.png"),
   plot = p3,
   width = fig_width,
   height = fig_height,
   units = "in",
   dpi = fig_dpi
 )
-```
 
-## Figur 4 – materialsammensetning per elv som smultringdiagram
+# ==============
+# Figur 3
+# ==============
+# # Panel a: samlet per elv, samme oppsett som panel b
+plot_river2 <- df %>%
+  filter(material_no != "Plastpellets") %>%
+  mutate(
+    runde = factor(
+      str_to_title(str_remove(year_month, "^\\d{4}_")),
+      levels = str_to_title(str_remove(month_levels, "^\\d{4}_"))
+    )
+  ) %>%
+  group_by(river, runde, material_no) %>%
+  summarise(antall = sum(total_count, na.rm = TRUE), .groups = "drop") %>%
+  mutate(material_no = factor(material_no, levels = rev(material_order)))
 
-```{r plot-4}
+# Visningsnavn for innsamlingsrundene
+runde_navn <- c(Mai = "vår (mai)", Okt = "høst (okt)")
+
+p3b <- ggplot(plot_river2, aes(x = river, y = antall, fill = material_no)) +
+  geom_col(aes(alpha = runde), width = 0.75, colour = "white", linewidth = 0.2) +
+  scale_alpha_manual(values = c(1, 0.5), name = "Sesong") +
+  guides(alpha = "none") +
+  facet_wrap(~ runde, nrow = 1, labeller = as_labeller(runde_navn)) +
+  scale_fill_manual(
+    values = material_colors,
+    breaks = material_order,
+    drop   = TRUE
+  ) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(x = NULL, y = "Antall gjenstander", fill = "Materiale") +
+  theme_ospar +
+  theme(
+    strip.background = element_blank(),
+    strip.text       = element_text(face = "bold"),
+    panel.spacing.x  = unit(1.5, "lines"),
+    axis.ticks.x     = element_blank()
+  )
+
+# Kombinert figur: a over b, felles legende
+p_komb <- (p3b / (p2b + labs(title = NULL))) +
+  plot_layout(heights = c(0.6, 1), guides = "collect") +
+  plot_annotation(
+    tag_levels = "a",
+    title = "Søppelsammensetning og mengde per elv (a) og per elvesegment (b)"
+  ) &
+  theme(
+    plot.tag        = element_text(face = "bold"),
+    legend.position = "bottom",
+    legend.box      = "horizontal"
+  ) &
+  guides(fill = guide_legend(nrow = 2, reverse = FALSE),
+         alpha = guide_legend(nrow = 2))
+p_komb
+
+ggsave(file.path("../outputs/figurer", "soppelsammensetning_elv_segment_kombinert.png"),
+  plot = p_komb,
+  width = 10, height = 10, units = "in", dpi = fig_dpi
+)
+
+
+# ======================================================================
+# Figur 4 – materialsammensetning per elv som smultringdiagram
+# ======================================================================
+
 donut_data <- df %>%
   filter(
     material_no != "Plastpellets",
@@ -367,18 +465,17 @@ p4 <- ggplot(
 p4
 
 ggsave(
-  here("figurer", "materialsammensetning_per_elv_smultring.png"),
+  file.path("../outputs/figurer", "materialsammensetning_per_elv_smultring.png"),
   plot = p4,
   width = fig_width,
   height = fig_height,
   units = "in",
   dpi = fig_dpi
 )
-```
 
-## Figur 5 - topp gjenstander per elv
-
-```{r lollipop, fig.height=10, fig.width=8}
+# ======================================================================
+# Figur 5 - topp gjenstander per elv
+# ======================================================================
 
 topp_n <- 5   # topp per elv og runde; unionen av begge rundene vises
 
@@ -416,7 +513,9 @@ lolli_elv <- item_elv %>%
       str_remove("\\s*\\(please spec.*$") %>%
       str_squish(),
     etikett = str_wrap(paste0(navn, " (", ospar_id, ")"), width = 40),
-    etikett = tidytext::reorder_within(etikett, sortering, river)
+    # Sorter etikettene innenfor hver elv: elvenavnet legges til bak "___"
+    # slik at samme gjenstand kan ha ulik plassering i hver elv
+    etikett = reorder(paste(etikett, river, sep = "___"), sortering)
   )
 
 # Antall gjenstander per panel, vises nederst til høyre
@@ -434,7 +533,7 @@ p_topp_elv <- ggplot(lolli_elv, aes(x = andel, y = etikett)) +
   geom_text(data = n_lab,
             aes(x = Inf, y = -Inf, label = paste0("n = ", n_total)),
             hjust = 1.1, vjust = -0.6, size = 3, inherit.aes = FALSE) +
-  tidytext::scale_y_reordered() +
+  scale_y_discrete(labels = function(x) sub("___.*$", "", x)) +   # fjern "___elv" fra etikettene
   facet_grid(river ~ runde, scales = "free_y", space = "free_y",
              labeller = labeller(runde = runde_navn)) +
   scale_fill_manual(values = material_colors, breaks = material_order, drop = TRUE) +
@@ -453,13 +552,13 @@ p_topp_elv <- ggplot(lolli_elv, aes(x = andel, y = etikett)) +
 
 p_topp_elv
 
-ggsave(here("figurer", "topp_gjenstander_elv_runde.png"),
+ggsave(file.path("../outputs/figurer", "topp_gjenstander_elv_runde.png"),
        plot = p_topp_elv, width = 8, height = 10, units = "in", dpi = fig_dpi)
-```
 
-## Tabell – prosentfordeling av materialer, alle elver samlet
+# ======================================================================
+# Tabell – prosentfordeling av materialer, alle elver samlet
+# ======================================================================
 
-```{r tabell}
 # Per innsamlingsrunde
 material_percent_month <- df %>%
   filter(
@@ -473,7 +572,7 @@ material_percent_month <- df %>%
   mutate(prosent = antall / sum(antall) * 100) %>%
   ungroup()
 
-# Alle runder samlet (samme som den gamle tabellen)
+# Alle runder samlet
 material_percent_total <- material_percent_month %>%
   group_by(material_no) %>%
   summarise(antall = sum(antall), .groups = "drop") %>%
@@ -505,15 +604,15 @@ material_tabell <- bind_rows(
 material_tabell
 
 # Eksporter til csv (semikolon og desimalkomma, åpnes riktig i norsk Excel)
-write_csv(
+write_csv2(
   material_tabell,
-  here("tabeller", "materialsammensetning_total.csv")
+  file.path("../outputs/tabeller", "materialsammensetning_total.csv")
 )
-```
 
-## Tabell – oppsummering per elvesegment (mai og oktober samlet)
+# ======================================================================
+# Tabell – oppsummering per elvesegment (mai og oktober samlet)
+# ======================================================================
 
-```{r tabell-segment}
 # Vekt: står på egne "Total weight"-rader (én per segment og runde),
 # som er filtrert bort fra df. Hentes derfor fra rådataene.
 vekt_segment <- df_raw %>%
@@ -571,15 +670,14 @@ segment_tabell <- antall_segment %>%
 
 segment_tabell
 
-write_csv(
+write_csv2(
   segment_tabell,
-  here("tabeller", "oppsummering_elvesegment.csv")
+  file.path("../outputs/tabeller", "oppsummering_elvesegment.csv")
 )
-```
 
-## Oppsummeringsfigur til sammendrag
-
-```{r oppsummeringsfigur, warning=FALSE}
+# ======================================================================
+# Oppsummeringsfigur til sammendrag
+# ======================================================================
 
 # Figurstørrelse (cm): full bredde på liggende A4 med 2 cm marger,
 # høyden gir ca. 2,5 cm til figurtekst i Word
@@ -845,7 +943,7 @@ legende_runde <- tibble(x = 560000, y = 6800000,
 
 p_hoved <- ggplot() +
   annotation_map_tile(type = kartverket_url, zoomin = 0, progress = "none",
-                      cachedir = here("kartcache")) +
+                      cachedir = "../kartcache") +
   # Fylte firkanter i elvefargen med hvit kant
   geom_sf(data = vinduer_sf, aes(colour = river), shape = 15, size = 3.5) +
   geom_sf(data = vinduer_sf, shape = 0, size = 3.5, colour = "white", stroke = 0.7) +
@@ -896,7 +994,7 @@ lag_detalj <- function(v) {
 
   p <- ggplot() +
     annotation_map_tile(type = kartverket_url, zoomin = 0, progress = "none",
-                        cachedir = here("kartcache")) +
+                        cachedir = "../kartcache") +
     geom_circle(data = ringe, aes(x0 = mid_e, y0 = mid_n, r = r + 35),
                 colour = farge, fill = "white", linewidth = 0.6) +
     geom_arc_bar(data = dn, aes(x0 = mid_e, y0 = mid_n, r0 = r0, r = r,
@@ -906,7 +1004,7 @@ lag_detalj <- function(v) {
                aes(x = mid_e + side * (r + 130), y = mid_n, label = etikett,
                    hjust = if_else(side > 0, 0, 1)),
                size = 2.1, lineheight = 0.9, fill = alpha("white", 0.85),
-               label.size = 0, label.padding = unit(0.1, "lines")) +
+               linewidth = 0, label.padding = unit(0.1, "lines")) +
     scale_fill_manual(values = material_colors, limits = mat_i_bruk, guide = "none") +
     coord_sf(crs = 25832, xlim = sen$cx + c(-halv, halv), ylim = sen$cy + c(-halv, halv),
              expand = FALSE, datum = NA) +
@@ -983,6 +1081,92 @@ p_kart <- wrap_plots(
 
 p_kart
 
-ggsave(here("figurer", "kart_segmenter.png"),
+ggsave(file.path("../outputs/figurer", "kart_segmenter.png"),
        plot = p_kart, width = fig_b, height = fig_h, units = "cm", dpi = fig_dpi)
-```
+
+
+# ===============
+# Oppdatert segment-tabell til rapport med tall per sesong
+# ==================
+
+# Vekt: står på egne "Total weight"-rader (én per segment og runde),
+# som er filtrert bort fra df. Hentes derfor fra rådataene.
+vekt_segment <- df_raw %>%
+  mutate(
+    river_segment = str_replace(river_segment, "^Glomma", "GLO"),
+    # "1,322 kg" -> 1.322 (desimalkomma og enhet i cellen)
+    vekt_kg    = parse_number(str_replace(as.character(total_weight), ",", ".")),
+    year_month = factor(til_norsk(as.character(year_month)), levels = month_levels)
+  ) %>%
+  filter(str_detect(river_segment, "^(AKE|GLO|NID)-"), !is.na(vekt_kg)) %>%
+  group_by(river_segment, year_month) %>%
+  summarise(vekt_kg = sum(vekt_kg), .groups = "drop")
+
+# Antall gjenstander per segment og runde
+antall_segment <- df %>%
+  filter(material_no != "Plastpellets") %>%
+  group_by(river, river_segment, year_month) %>%
+  summarise(antall = sum(total_count, na.rm = TRUE), .groups = "drop")
+
+# Dominerende materiale (flest gjenstander) og andel av segmentets total
+dominerende_materiale <- df %>%
+  filter(material_no != "Plastpellets") %>%
+  group_by(river_segment, year_month, material_no) %>%
+  summarise(n = sum(total_count, na.rm = TRUE), .groups = "drop") %>%
+  group_by(river_segment, year_month) %>%
+  mutate(andel = n / sum(n) * 100) %>%
+  slice_max(n, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
+  select(river_segment, year_month, dom_materiale = material_no, dom_andel = andel)
+
+# Vanligste gjenstandstype (OSPAR-kategori)
+dominerende_type <- df %>%
+  filter(material_no != "Plastpellets") %>%
+  group_by(river_segment, year_month, litter_type) %>%
+  summarise(n = sum(total_count, na.rm = TRUE), .groups = "drop") %>%
+  group_by(river_segment, year_month) %>%
+  slice_max(n, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
+  select(river_segment, year_month, dom_type = litter_type, dom_type_n = n)
+
+nokler <- c("river_segment", "year_month")
+
+segment_tabell_runde <- antall_segment %>%
+  left_join(vekt_segment,          by = nokler) %>%
+  left_join(dominerende_materiale, by = nokler) %>%
+  left_join(dominerende_type,      by = nokler) %>%
+  arrange(year_month, river_segment) %>%
+  transmute(
+    year_month,
+    Elv = river,
+    Elvesegment = river_segment,
+    `Antall gjenstander` = antall,
+    `Vekt (kg)` = round(vekt_kg, 2),
+    `Dominerende materiale` = as.character(dom_materiale),
+    `Andel av antall (%)` = round(dom_andel, 1),
+    `Vanligste gjenstandstype` = dom_type,
+    `Antall av typen` = dom_type_n
+  )
+
+# Del opp per runde
+segment_tabell_var <- segment_tabell_runde %>%
+  filter(year_month == month_levels[1]) %>%
+  select(-year_month)
+
+segment_tabell_host <- segment_tabell_runde %>%
+  filter(year_month == month_levels[2]) %>%
+  select(-year_month)
+# 
+# knitr::kable(segment_tabell_var,
+#              caption = "Oppsummering per elvesegment, vår (mai) 2026",
+#              format.args = list(decimal.mark = ","))
+# 
+# knitr::kable(segment_tabell_host,
+#              caption = "Oppsummering per elvesegment, høst (oktober) 2026",
+#              format.args = list(decimal.mark = ","))
+
+# Eksport: én csv per runde (semikolon og desimalkomma for norsk Excel) ...
+write_csv2(segment_tabell_var, file.path("../outputs/tabeller", "oppsummering_elvesegment_var.csv"))
+write_csv2(segment_tabell_host, file.path("../outputs/tabeller","oppsummering_elvesegment_host.csv"))
+
+           
