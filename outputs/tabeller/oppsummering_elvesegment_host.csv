@@ -1,0 +1,10 @@
+Elv;Elvesegment;Antall gjenstander;Vekt (kg);Dominerende materiale;Andel av antall (%);Vanligste gjenstandstype;Antall av typen
+Akerselva;AKE-01;57;1,62;Plast;54,4;Plastic fragments 2.5cm >< 50cm;11
+Akerselva;AKE-02;156;1,42;Plast;67,3;Plastic fragments 2.5cm >< 50cm;50
+Akerselva;AKE-03;66;5,81;Plast;80,3;Foamed polystyrene fragments 0.5 - 2.5cm;15
+Glomma;GLO-01;186;8,40;Keramikk;61,8;Construction material e.g. tiles;100
+Glomma;GLO-02;12;1,32;Plast;75,0;Plastic fragments 2.5cm >< 50cm;4
+Glomma;GLO-03;13;5,10;Plast;69,2;Foamed polystyrene fragments 0.5 - 2.5cm;3
+Nidelva;NID-01;26;4,35;Plast;69,2;Food containers incl. fast food containers - plastic;8
+Nidelva;NID-02;13;0,11;Plast;38,5;Bottle caps;5
+Nidelva;NID-03;31;0,34;Plast;77,4;Sprengkabel/ledning;8
